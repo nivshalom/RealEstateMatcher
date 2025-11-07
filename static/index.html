@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>התאמת דירות ללקוחות</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f6f6f6;
+            direction: rtl;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #222;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        select, button {
+            padding: 10px;
+            margin-top: 15px;
+            width: 100%;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        button {
+            background: #0078d7;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #005fa3;
+        }
+        table {
+            width: 100%;
+            margin-top: 25px;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #0078d7;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>התאמת דירות ללקוחות</h1>
+
+        <label for="client">בחר לקוח:</label>
+        <select id="client"></select>
+
+        <button onclick="findMatches()">מצא דירות מתאימות</button>
+
+        <table id="resultsTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>שם בעלים</th>
+                    <th>טלפון</th>
+                    <th>חדרים</th>
+                    <th>בניין</th>
+                    <th>קומה</th>
+                    <th>כניסה</th>
+                    <th>ציון התאמה</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function loadClients() {
+            const res = await fetch('/clients');
+            const clients = await res.json();
+            const select = document.getElementById('client');
+            select.innerHTML = '';
+            clients.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                select.appendChild(opt);
+            });
+        }
+
+        async function findMatches() {
+            const client = document.getElementById('client').value;
+            const res = await fetch(`/match/${encodeURIComponent(client)}`);
+            const data = await res.json();
+
+            const table = document.getElementById('resultsTable');
+            const tbody = table.querySelector('tbody');
+            tbody.innerHTML = '';
+
+            if (!data.length) {
+                alert('לא נמצאו דירות מתאימות ללקוח זה');
+                table.style.display = 'none';
+                return;
+            }
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row['שם_בעלים'] ?? ''}</td>
+                    <td>${row['טלפון_בעלים'] ?? ''}</td>
+                    <td>${row['חדרים'] ?? ''}</td>
+                    <td>${row['מספר_בניין'] ?? ''}</td>
+                    <td>${row['קומה'] ?? ''}</td>
+                    <td>${row['כניסה_אפשרית'] ?? ''}</td>
+                    <td>${row['score']?.toFixed(2) ?? ''}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            table.style.display = '';
+        }
+
+        loadClients();
+    </script>
+</body>
+</html>
